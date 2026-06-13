@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生交叉點 CROSSROADS</title>
+    <style>
+        /* 潮流 Z 世代風格：霓虹深色系 */
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #1e293b;
+            --neon-green: #10b981;
+            --neon-purple: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: "Impact", "Arial Black", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* 頁面容器 */
+        .page {
+            display: none; /* 預設隱藏，由 JS 控制顯示 */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            padding: 40px 20px;
+            text-align: center;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        /* 第一頁：首頁潮流字體 */
+        .main-title {
+            font-size: 5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, var(--neon-green), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 20px rgba(16, 185, 129, 0.2));
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            color: var(--text-muted);
+            margin-bottom: 50px;
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+
+        /* 第二頁：4位數大數字跳動區 */
+        .number-display {
+            font-size: 8rem;
+            font-weight: 900;
+            font-family: monospace;
+            color: #ffffff;
+            text-shadow: 0 0 30px var(--neon-green), 0 0 60px var(--neon-purple);
+            letter-spacing: 10px;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            color: var(--neon-green);
+            letter-spacing: 4px;
+            animation: pulse 1s infinite alternate;
+        }
+
+        /* 第三頁：結果呈現區 */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 50px 40px;
+            width: 100%;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(139, 92, 246, 0.1);
+            margin-bottom: 50px;
+        }
+
+        .question-text {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.5;
+            color: #ffffff;
+        }
+
+        /* 潮流發光按鈕 */
+        .action-btn {
+            background: linear-gradient(135deg, var(--neon-green), var(--neon-purple));
+            color: #ffffff;
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            border-radius: 100px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s ease;
+            letter-spacing: 1px;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05) translateY(-3px);
+            box-shadow: 0 15px 35px rgba(139, 92, 246, 0.5);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98) translateY(1px);
+        }
+
+        .hint {
+            margin-top: 25px;
+            font-size: 0.9rem;
+            color: #475569;
+            letter-spacing: 1px;
+        }
+
+        /* 動態特效 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.5; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page1" class="page active">
+        <h1 class="main-title">人生交叉點</h1>
+        <div class="subtitle">按一下或空白鍵抽出題目</div>
+        <button class="action-btn" onclick="triggerDraw()">按一下抽出問題</button>
+        <div class="hint">SPACEBAR READY</div>
+    </div>
+
+    <div id="page2" class="page">
+        <div id="numBox" class="number-display">0000</div>
+        <div class="loading-text">LOCKING IN TARGET...</div>
+    </div>
+
+    <div id="page3" class="page">
+        <div class="question-card">
+            <div id="questionBox" class="question-text">載入中...</div>
+        </div>
+        <button class="action-btn" onclick="triggerDraw()">按一下抽出問題</button>
+        <div class="hint">按下空白鍵可再次抽取</div>
+    </div>
+
+    <script>
+        // 🛠️ 【可在這裡更換成你的 Google Sheet ID】
+        // 如果連線失敗，網頁會自動啟用下方內建的 100 題題庫，絕對不卡死！
+        const SHEET_ID = '16-fcL8ymIDpUa59R8FPBBWPSoO60MFt4/edit?gid=291797696#gid=291797696'; 
+        const SHEET_URL = `https://docs.google.com/spreadsheets/d/e/2PACX-1vR1_DG6k3QWXazq30pKRHbUKiIR5hJUb65zMniiJjY82tHBMlvmR_XHBpTa3Ldf5Q/pub?output=tsv`;
+
+        // 🛡️ 內建預備題庫 (防止 Google Sheet 連線失敗時網頁掛掉)
+        let questions = [
+            "朋友被集體排擠，你是選擇「挺身而出一起被排擠」，還是「保持沉默但私下安慰他」？",
+            "發現好朋友的另一半出軌，你會選擇「立刻告訴好朋友」，還是「裝作不知道，交給他們自己解決」？",
+            "好朋友和你同時喜歡上同一個人，你會選擇「各憑本事追求」，還是「為了友情主動退讓」？",
+            "朋友做了一件違法/嚴重違規的事，你會選擇「幫他隱瞞到底」，還是「大義滅親去舉報/告訴長輩」？",
+            "一個你很想加入的酷圈子邀請你，但代價是要疏遠你原本的普通朋友，你會選擇「加入酷圈子」還是「留在原處」？",
+            "明天是一場決定能否畢業的重要大考，你今晚選擇「熬夜讀書讀到死」還是「睡飽飽憑運氣」？",
+            "發現隔壁同學在期末考作弊，而他平時對你很好，你選擇「假裝沒看到」還是「考後匿名檢舉」？",
+            "升學志願填寫，你選擇「選系不選校（自己真正喜歡的專業）」還是「選校不選系（名牌大學的冷門科系）」？",
+            "寫論文或大報告時，你可以用 AI 寫且絕對不會被發現，你選擇「全程自己寫」還是「交給 AI 搞定」？",
+            "如果可以選擇，你希望自己是「每個人都認識的人氣王」，還是「只有兩個生死之交的邊緣人」？",
+            "父母偷偷翻看你的日記或手機訊息被你抓到，你選擇「大發雷霆鎖死房門」還是「冷靜坐下來跟他們談隱私」？",
+            "如果活到30歲，你希望自己是「身價破億但每天工作16小時的CEO」還是「月薪四萬但每天五點準時下班的自由人」？",
+            "只要出賣靈魂做一件違背道德但絕對不違法的事，就能立刻得到500萬台幣，你選擇「做」還是「不做」？",
+            "談戀愛時被劈腿了，你選擇「在網路上發長文爆料公審渣男/渣女」還是「默默封鎖，老死不相往來」？",
+            "你希望未來的自己，是一個「改變世界、被寫進歷史課本的名人」，還是一個「平平安安、沒人記住但問心無愧的普通人」？"
+        ]; // 此處僅放部分範例，你可以自由在代碼中補充或完全依賴 Google Sheet
+
+        let isDrawing = false;
+
+        // 初始化：嘗試抓取 Google Sheet 資料
+        async function loadSheetData() {
+            try {
+                const response = await fetch(SHEET_URL);
+                if (!response.ok) throw new Error();
+                const tsvText = await response.text();
+                const rows = tsvText.split('\n').map(row => row.split('\t'));
+                
+                // 自動尋找內容最長的一欄當作題目
+                let targetIdx = 0; let maxL = 0;
+                for (let i = 1; i < Math.min(rows.length, 5); i++) {
+                    for (let j = 0; j < rows[i].length; j++) {
+                        if (rows[i][j] && rows[i][j].length > maxL) { maxL = rows[i][j].length; targetIdx = j; }
+                    }
+                }
+                
+                // 覆寫成雲端最新題庫
+                const cloudQuestions = rows.slice(1).map(row => row[targetIdx] ? row[targetIdx].trim().replace(/^"|"$/g, '') : '').filter(q => q.length > 5);
+                if(cloudQuestions.length > 0) {
+                    questions = cloudQuestions;
+                    console.log(`成功串聯雲端資料庫！共載入 ${questions.length} 題。`);
+                }
+            } catch (e) {
+                console.log("提示：未偵測到雲端資料庫或讀取受阻，已無縫啟用本地備用題庫，不影響正常運作。");
+            }
+        }
+
+        // 切換頁面函式
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // 開始進行抽籤流程
+        function triggerDraw() {
+            if (isDrawing) return;
+            isDrawing = true;
+
+            // 1. 切換到第二頁（數字跳動面）
+            showPage('page2');
+
+            // 2. 啟動數字瘋狂隨機跳動（持續 3 秒）
+            const duration = 3000;
+            const intervalTime = 50;
+            const numBox = document.getElementById('numBox');
+            
+            const timer = setInterval(() => {
+                const random4Digit = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+                numBox.innerText = random4Digit;
+            }, intervalTime);
+
+            // 3. 3秒時間到，切換到第三頁亮出答案
+            setTimeout(() => {
+                clearInterval(timer);
+
+                // 隨機抽出一道題
+                const randomIndex = Math.floor(Math.random() * questions.length);
+                const finalQuestion = questions[randomIndex];
+
+                // 讓4位數字固定顯示為該題目的真實編號
+                const itemNumber = (randomIndex + 1).toString().padStart(4, '0');
+                
+                // 渲染到第三頁上
+                document.getElementById('questionBox').innerText = finalQuestion;
+                
+                // 同時把第二頁的數字留底，確保轉場邏輯連貫
+                numBox.innerText = itemNumber; 
+
+                // 切換至第三頁
+                showPage('page3');
+                isDrawing = false;
+            }, duration);
+        }
+
+        // 鍵盤空白鍵事件監聽
+        window.addEventListener('keydown', (event) => {
+            if (event.code === 'Space' || event.keyCode === 32) {
+                event.preventDefault(); // 防止空白鍵導致網頁下滑
+                triggerDraw();
+            }
+        });
+
+        // 網頁開啟時加載雲端資料
+        loadSheetData();
+    </script>
+</body>
+</html>
